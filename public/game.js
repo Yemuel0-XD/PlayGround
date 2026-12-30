@@ -4,7 +4,7 @@ const keys={},touch={x:0,y:0,ax:0,ay:0};addEventListener('keydown',e=>{keys[e.co
 let stick=document.getElementById('stick'),stickOn=false,sx=0,sy=0,aiming=false,aimX=0,aimY=0;
 stick.addEventListener('pointerdown',e=>{stickOn=true;sx=e.clientX;sy=e.clientY;stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(stickOn){let dx=e.clientX-sx,dy=e.clientY-sy,l=Math.hypot(dx,dy)||1;touch.x=dx/l*Math.min(l,42)/42;touch.y=dy/l*Math.min(l,42)/42;stick.querySelector('i').style.transform=`translate(${touch.x*28}px,${touch.y*28}px)`}});stick.addEventListener('pointerup',()=>{stickOn=false;touch.x=touch.y=0;stick.querySelector('i').style.transform=''});
 const aimPad=document.getElementById('aimPad');aimPad.addEventListener('pointerdown',e=>{aiming=true;aimX=e.clientX;aimY=e.clientY});aimPad.addEventListener('pointermove',e=>{if(aiming){touch.ax=e.clientX-aimX;touch.ay=e.clientY-aimY}});aimPad.addEventListener('pointerup',()=>aiming=false);
-document.querySelectorAll('#keys button').forEach(b=>b.addEventListener('pointerdown',e=>{e.prevent.preventDefault();use(b.dataset.a)}));
+document.querySelectorAll('#keys button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();use(b.dataset.a)}));
 const map={w:2600,h:2200};let state='boot',time=0,last=performance.now(),cinemaT=0,bootI=0,flash=false;
 let player={x:1300,y:1100,r:18,hp:100,angle:0,speed:230,inv:0,stunned:0,trail:[]};
 let exe={x:1800,y:1300,r:25,hp:2400,phase:1,stun:0,stunChain:0,stunOff:false,recall:0,tx:0,ty:0,act:null,notice:0};
