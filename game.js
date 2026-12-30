@@ -1,0 +1,54 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const species={
+ brasa:{name:'Brasa',type:'Fuego',icon:'♨',hp:42,atk:16,def:12,moves:[['Brasa',12,'Fuego'],['Topetazo',11,'Neutro']]},
+ brote:{name:'Brote',type:'Planta',icon:'❧',hp:46,atk:14,def:14,moves:[['Hoja',12,'Planta'],['Topetazo',11,'Neutro']]},
+ chorro:{name:'Chorro',type:'Agua',icon:'◒',hp:44,atk:15,def:13,moves:[['Salpicón',12,'Agua'],['Topetazo',11,'Neutro']]},
+ ember:{name:'Ascúa',type:'Fuego',icon:'♨',hp:38,atk:15,def:10,moves:[['Chispazo',11,'Fuego'],['Golpe',10,'Neutro']]},
+ musgo:{name:'Malgajo',type:'Planta',icon:'❧',hp:40,atk:13,def:13,moves:[['Espina',11,'Planta'],['Golpe',10,'Neutro']]},
+ gota:{name:'Gota',type:'Agua',icon:'◒',hp:39,atk:14,def:11,moves:[['Burbujas',11,'Agua'],['Golpe',10,'Neutro']]},
+ picos:{name:'Picosol',type:'Planta/Fuego',icon:'☀',hp:48,atk:17,def:13,moves:[['Solar',14,'Planta'],['Llama',14,'Fuego']]}
+};
+let state=JSON.parse(localStorage.getItem('lumina_save')||'null');
+let battle=null;
+function make(id,lv=5){const s=species[id];return{id,name:s.name,type:s.type,icon:s.icon,level:lv,maxhp:s.hp+lv*3,hp:s.hp+lv*3,atk:s.atk+lv,def:s.def+lv,moves:s.moves,evolved:false,xp:0,passive:lv>=50&&!false};}
+function save(){localStorage.setItem('lumina_save',JSON.stringify(state));toast('Progreso guardado automáticamente');}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.animation='none';void e.offsetWidth;e.style.animation='toast .35s'}
+function show(id){$$('.screen').forEach(s=>s.classList.remove('active'));$('#'+id).classList.add('active')}
+if(!state){show('starter')}else{show('world')}
+$$('.starter').forEach(b=>b.onclick=()=>{const id=b.dataset.starter;state={route:0,team:[make(id)],box:[],balls:5,potions:3,coins:120,locke:false,bossDefeated:false};save();show('world');toast('Has recibido 5 CapturaBalls y 3 pociones.')});
+function routeName(r){if(r===0)return 'Pradera del Amanecer';if(r%10===0)return 'Paso del Guardián';return ['Sendero Musgoso','Cauce de Cristal','Llanura del Viento','Bosque Crepuscular','Cuenca Cálida','Mirador Brumoso','Monte Resplandor','Vega Silente','Puente Rota'][r%9]}
+function updateWorld(){const r=state.route;$('#routeNum').textContent=String(r).padStart(2,'0');$('#routeTitle strong').textContent='Ruta '+String(r).padStart(2,'0');$('#routeTitle small').textContent=routeName(r).toUpperCase();}
+
+if(state)updateWorld();
+
+const advantage={Fuego:['Planta'],Agua:['Fuego'],Planta:['Agua']};
+function effectiveness(atk,def){let mult=1;if(!def)return mult;if(Array.isArray(def))def.forEach(d=>{if(advantage[atk]?.includes(d))mult*=1.5;else if(advantage[d]?.includes(atk))mult*=.67});else{if(advantage[atk]?.includes(def))mult=1.5;else if(advantage[def]?.includes(atk))mult=.67}return mult;}
+
+function encounter(){if(state.route%10===0&&!state.bossDefeated)return {id:'picos',lv:Math.max(18,state.route),boss:true};const ids=['ember','musgo','gota'];return{id:ids[Math.floor(Math.random()*ids.length)],lv:Math.max(4,state.route+2),boss:false};}
+function startBattle(){if(!state.team.length)return;const wild=encounter(),enemy=make(wild.id,wild.lv);enemy.boss=wild.boss;battle={enemy,player:state.team[0],wild};renderBattle();show('battle')}
+function renderBattle(){const p=battle.player,e=battle.enemy;$('#enemyName').textContent=e.name;$('#enemyLevel').textContent='Nv '+e.level;$('#playerName').textContent=p.name;$('#playerLevel').textContent='Nv '+p.level;$('#enemySprite').textContent=e.icon;$('#playerSprite').textContent=p.icon;$('#enemyHpBar').style.width=(e.hp/e.maxhp*100)+'%';$('#playerHpBar').style.width=(p.hp/p.maxhp*100)+'%';const box=$('#battleMoves');box.innerHTML='';battle.player.moves.forEach(m=>{const b=document.createElement('button');b.innerHTML=m[0]+'<small>'+m[2]+'</small>';b.onclick=()=>playerTurn(m);box.appendChild(b)});['Captura','Poción','Huir'].forEach(name=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(name==='Poción')usePotion();if(name==='Captura')tryCapture();if(name==='Huir')runBattle();};box.appendChild(b)})}
+function playerTurn(move){if(!battle)return;const p=battle.player,e=battle.enemy;if(p.level>=50&&p.evolved&&p.hp/p.maxhp<.25&&!p.fury){p.fury=true;p.atk=Math.ceil(p.atk*1.2);$('#battleLog').textContent=p.name+' entra en Furia: ¡sube su ataque!'}let mult=effectiveness(move[2],e.type);let dmg=Math.max(1,Math.round(move[1]+p.atk*.75-e.def*.35))*mult;e.hp=Math.max(0,Math.round(e.hp-dmg));$('#battleLog').textContent=p.name+' usa '+move[0]+'. '+(mult>1?'¡Es muy eficaz!':mult<1?'Poco eficaz.':'Daño recibido: '+dmg+'.');renderBattle();if(e.hp<=0){setTimeout(winBattle,650)}else setTimeout(enemyTurn,700)}
+function enemyTurn(){const p=battle.player,e=battle.enemy;const move=e.moves[Math.floor(Math.random()*e.moves.length)],mult=effectiveness(move[2],p.type);const dmg=Math.max(1,Math.round(move[1]+e.atk*.55-p.def*.3))*mult;p.hp=Math.max(0,Math.round(p.hp-dmg));$('#battleLog').textContent=e.name+' usa '+move[0]+'. '+(dmg+' de daño.');renderBattle();if(p.hp<=0)setTimeout(loseBattle,650)}
+function winBattle(){const e=battle.enemy,p=battle.player;p.xp+=e.level*8;p.level=Math.min(100,p.level+Math.max(1,Math.floor(e.level/5)));p.maxhp=p.level*3+species[p.id].hp;p.hp=p.maxhp;p.coins=(p.coins||0);state.coins+=18;if(e.boss){state.bossDefeated=true;toast('¡Guardián derrotado!');}if(p.level>=16&&!p.evolved){evolveAvailable(p)}$('#battleLog').textContent='Victoria. '+p.name+' ganó experiencia.';setTimeout(()=>{show('world');battle=null;healTeam();save();updateWorld()},900)}
+function loseBattle(){const lost=state.route;state.route=Math.max(0,Math.max(0,state.route-10));healTeam();save();show('world');updateWorld();battle=null;toast('Tu equipo cayó. Retrocedes a la Ruta '+String(state.route).padStart(2,'0'))}
+function runBattle(){show('world');battle=null;toast('Escapaste al camino.')}
+function healTeam(){state.team.forEach(p=>p.hp=p.maxhp)}
+function usePotion(){if(state.potions>0){const p=battle.player,pot=Math.round(p.maxhp*.5);p.hp=Math.min(p.maxhp,p.hp+pot);state.potions--;toast('Poción usada.');renderBattle()}else toast('No tienes pociones.')}
+function tryCapture(){if(battle.enemy.hp/battle.enemy.maxhp>.7){toast('Está demasiado fuerte. ¡Debilítalo primero!');return}if(state.balls<=0){toast('No quedan CapturaBalls.');return}state.balls--;let chance=.35+(1-battle.enemy.hp/battle.enemy.maxhp)*.5;if(Math.random()<chance){if(state.team.length<6){state.team.push(make(battle.enemy.id,battle.enemy.level));toast(battle.enemy.name+' se unió a tu equipo.')}else {state.box.push(make(battle.enemy.id,battle.enemy.level));toast(battle.enemy.name+' fue enviado al depósito.')};save();show('world');battle=null}else{toast('Se escapó de la CapturaBall');renderBattle();setTimeout(enemyTurn,700)}}
+
+function evolveAvailable(p){const next={brasa:'pyro',brote:'liana',chorro:'marea'}[p.id];if(!next||p.level<16)return;p.id=p.id==='brasa'?'brasa2':p.id=== 'brote'?'brote2':p.id==='chorro'?'chorro2':p.id;if(p.id==='brasa2'){p.name='Cremora';p.icon='🔥';p.type='Fuego';p.moves=[['Cremora',16,'Fuego'],['Topetazo',11,'Neutro']]};if(p.id==='brote2'){p.name='Frondal';p.icon='♣';p.type='Planta';p.moves=[['Raíz',16,'Planta'],['Topetazo',11,'Neutro']]};if(p.id==='chorro2'){p.name='Oleante';p.icon='〰';p.type='Agua';p.moves=[['Marea',16,'Agua'],['Topetazo',11,'Neutro']]};p.evolved=true;p.atk+=6;p.def+=4;p.maxhp+=20;p.hp=p.maxhp;toast(p.name+' evolucionó manualmente al nivel '+p.level+'!')}
+
+$('#exploreBtn').onclick=startBattle;$('#npc').onclick=()=>{if(state.route===10&&state.route>0){toast('El Guardián te espera al final de esta ruta.') }else toast('Entrenador: “Los tipos dobles necesitan cuidado.”')};
+$('#menuBtn').onclick=()=>show('menu');$$('[data-close]').forEach(b=>b.onclick=()=>show(state.team?'world':'starter'));$('#bagBtn').onclick=()=>openPanel('shop');$('#teamBtn').onclick=()=>openPanel('team');
+$('#lockeBtn').onclick=()=>{state.locke=!state.locke;$('#lockeBtn span').textContent='Modo Locke: '+(state.locke?'ON':'OFF');save()};
+$$('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
+function openPanel(name){show('sheet');if(name==='guide'){$('#sheetTitle').textContent='GUÍA';$('#sheetBody').innerHTML='<div class="guide-grid"><h3>Caminar y combatir</h3><p>Explora rutas para encontrar criaturas salvajes. Los niveles de tu equipo deben adaptarse a cada desafío.</p><h3>Ventajas de tipo</h3><p><span class="type-pill fire-tag">Fuego</span> vence a <span class="type-pill plant-tag">Planta</span>, <span class="type-pill plant-tag">Planta</span> vence a <span class="type-pill water-tag">Agua</span> y <span class="type-pill water-tag">Agua</span> vence a <span class="type-pill fire-tag">Fuego</span>.</p><h3>Evolución</h3><p>Se realiza manualmente al alcanzar el nivel indicado: 16 o 35. Si una criatura llega al nivel 50 sin evolucionar, obtiene su pasiva única.</p><h3>Derrota</h3><p>Al perder, vuelves 10 rutas atrás y tu equipo vuelve al centro de curación.</p></div>'}
+if(name==='dex'){$('#sheetTitle').textContent='ENCICLOPEDIA';$('#sheetBody').innerHTML=Object.entries(species).filter(([,s])=>s.moves).map(([id,s])=>`<div class="creature-row"><div class="icon">${s.icon}</div><div><b>${s.name}</b><br><span class="type-pill ${s.type.includes('Fuego')?'fire-tag':s.type.includes('Planta')?'plant-tag':s.type.includes('Agua')?'water-tag':'neutral-tag'}">${s.type}</span></div></div>`).join('')}
+if(name==='team'){$('#sheetTitle').textContent='EQUIPO';$('#sheetBody').innerHTML=state.team.map((p,i)=>`<div class="creature-row"><div class="icon">${p.icon}</div><div><b>${p.name}</b><br>NV ${p.level} · ${p.hp}/${p.maxhp} PV</div><button onclick="manualEvolve(${i})">EVOL. ${p.level>=35?'35':p.level>=16?'16':''}</button></div>`).join('')}
+if(name==='shop'){$('#sheetTitle').textContent='TIENDA';$('#sheetBody').innerHTML=`<div class="creature-row"><div class="icon">◉</div><div><b>CapturaBall</b><br>Las criaturas salvajes pueden temer su fuerza.</div><button onclick="buy('balls')">30 ⬡</button></div><div class="creature-row"><div class="icon">✚</div><div><b>Poción</b><br>Recupera 50% de los PV.</div><button onclick="buy('potions')">20 ⬡</button></div><p>Monedas: ${state.coins}</p>`}
+if(name==='save'){$('#sheetTitle').textContent='GUARDADO';$('#sheetBody').innerHTML='<p>El progreso se guarda automáticamente en este dispositivo.</p><button class="primary" onclick="save()">Guardar ahora</button>'}}
+function buy(item){const cost=item==='balls'?30:20;if(state.coins<cost)return toast('Monedas insuficientes');state.coins-=cost;state[item]++;save();openPanel('shop')}
+window.manualEvolve=function(i){const p=state.team[i];if(p.level>=16&&!p.evolved)evolveAvailable(p);else toast(p.level<16?'Evolución disponible desde el nivel 16.':'Evolución ya realizada.');openPanel('team')};
+window.buy=buy;window.save=save;
+
+$('#npc').onclick=()=>toast('Entrenador: “Los tipos dobles necesitan cuidado.”');

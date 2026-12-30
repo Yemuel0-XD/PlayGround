@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crónicas de Lúmina</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="Menú">☰</button>
+  <div class="brand"><span class="brand-mark">✦</span><span>CRÓNICAS DE LÚMINA</span></div>
+  <div class="route-chip">RUTA <b id="routeNum">00</b></div>
+</header>
+<main>
+  <section id="world" class="screen active">
+    <div class="world-map">
+      <div class="sky"><span class="sun"></span><span class="cloud c1"></span><span class="cloud c2"></span></div>
+      <div class="hills h1"></div><div class="hills h2"></div>
+      <div class="path"></div>
+      <div class="flowers f1">✿</div><div class="flowers f2">✿</div><div class="flowers f3">✿</div>
+      <div id="hero" class="hero"><div class="hero-head"><i></i></div><div class="hero-body"></div><div class="hero-legs"></div></div>
+      <button id="npc" class="npc" aria-label="Entrenador"><span></span></button>
+      <div id="routeTitle" class="route-title"><small>TIERRA DE LUZ</small><strong>Ruta 00</strong></div>
+    </div>
+    <div class="bottom-panel">
+      <div id="toast" class="toast">El camino se abre ante ti.</div>
+      <div class="quick-actions">
+        <button id="bagBtn">🎒<span>MOCHILA</span></button>
+        <button id="teamBtn">◆<span>EQUIPO</span></button>
+        <button id="exploreBtn" class="primary">EXPLORAR</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="battle" class="screen">
+    <div class="battle-field">
+      <div class="battle-sky"></div><div class="battle-ground"></div>
+      <div class="enemy-name"><b id="enemyName"></b><span id="enemyLevel"></span><div class="hp"><i id="enemyHpBar"></i></div></div>
+      <div id="enemySprite" class="creature enemy"></div>
+      <div id="playerSprite" class="creature player"></div>
+      <div class="player-name"><b id="playerName"></b><span id="playerLevel"></span><div class="hp"><i id="playerHpBar"></i></div></div>
+    </div>
+    <div class="battle-log" id="battleLog">¿Qué hará tu criatura?</div>
+    <div id="battleMoves" class="battle-moves"></div>
+  </section>
+
+  <section id="menu" class="screen">
+    <div class="sheet-head"><button class="back-btn" data-close>←</button><h2>MENÚ</h2></div>
+    <div class="menu-grid">
+      <button data-panel="guide">📖<span>Guía</span></button><button data-panel="dex">◉<span>Enciclopedia</span></button>
+      <button data-panel="team">◆<span>Equipo</span></button><button id="lockeBtn">🔒<span>Modo Locke: OFF</span></button>
+      <button data-panel="shop">◈<span>Tienda</span></button><button data-panel="save">▣<span>Guardar</span></button>
+    </div>
+  </section>
+
+  <section id="sheet" class="screen"><div class="sheet-head"><button class="back-btn" data-close>←</button><h2 id="sheetTitle"></h2></div><div id="sheetBody" class="sheet-body"></div></section>
+
+  <section id="starter" class="screen"><div class="starter-card">
+    <small>ELIGE TU COMPAÑERO</small><h1>¿Qué guardián despertará contigo?</h1>
+    <div class="starter-options">
+      <button class="starter" data-starter="brasa"><div class="orb fire">♨</div><b>Brasa</b><span>Fuego</span></button>
+      <button class="starter" data-starter="brote"><div class="orb plant">❧</div><b>Brote</b><span>Planta</span></button>
+      <button class="starter" data-starter="chorro"><div class="orb water">◒</div><b>Chorro</b><span>Agua</span></button>
+    </div>
+  </section>
+</main>
+</div>
+<script src="game.js"></script>
+</body></html>
